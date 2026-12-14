@@ -1,0 +1,4 @@
+obj/
+mazmorra
+*.o
+*.d
