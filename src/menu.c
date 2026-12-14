@@ -2,17 +2,52 @@
 
 //=============== AUXILIARES ===============
 
+/**
+ * @brief Descarta lo que quedo si la linea leida no entra completa
+ *
+ * @param buffer Texto que se lee
+ */
+void descartar_resto_linea(char* buffer)
+{
+    int c;
+    if (strchr(buffer, '\n') != NULL)
+    {
+        return;
+    }
+    c = getchar();
+    while (c != '\n' && c != EOF)
+    {
+        c = getchar();
+    }
+}
+
+/**
+ * @brief Lee una linea y la convierte a entero
+ *
+ * @param valor Puntero donde se guarda el num leido
+ *
+ * @return int 1 si se leyo un num valido
+ */
 int leer_entero(int* valor)
 {
     char entrada[64];
-    if (fgets(entrada, sizeof(entrada), stdin) == NULL) 
+    if (fgets(entrada, sizeof(entrada), stdin) == NULL)
     {
+        return -1;
+    }
+    if (strchr(entrada, '\n') == NULL && !feof(stdin))
+    {
+        descartar_resto_linea(entrada);
         return 0;
     }
 
     char* fin;
     long numero = strtol(entrada, &fin, 10);
-    if (fin == entrada) 
+    if (fin == entrada)
+    {
+        return 0;
+    }
+    if (numero < -2147483647 - 1 || numero > 2147483647)
     {
         return 0;
     }
@@ -20,7 +55,7 @@ int leer_entero(int* valor)
     {
         fin++;
     }
-    if (*fin != '\0') 
+    if (*fin != '\0')
     {
         return 0;
     }
@@ -29,10 +64,18 @@ int leer_entero(int* valor)
     return 1;
 }
 
+/**
+ * @brief Muestra un mensaje y pide el ingreso de un num entero
+ * 
+ * @param mensaje Texto que se mostrara como solicitud
+ * @param valor Puntero de salida donde se guarda el entero ingresado si la lectura es valida
+ * 
+ * @return int 1 si se leyo un num entero valido
+ */
 int pedir_entero(char* mensaje, int* valor)
 {
     printf("%s", mensaje);
-    if (!leer_entero(valor))
+    if (leer_entero(valor) != 1)
     {
         printf("Entrada no válida. Debes ingresar un número.\n");
         return 0;
@@ -40,6 +83,13 @@ int pedir_entero(char* mensaje, int* valor)
     return 1;
 }
 
+/**
+ * @brief Convierte un valor enum en texto
+ * 
+ * @param tipo Valor enum que se va a convertir a texto
+ * 
+ * @return char* Puntero a una cadena con el nombre del tipo de habitación.
+ */
 char* tipo_a_texto(TipoHabitacion tipo)
 {
     switch (tipo)
@@ -61,6 +111,11 @@ char* tipo_a_texto(TipoHabitacion tipo)
     }
 }
 
+/**
+ * @brief Imprime por consola los ID de una lista separadas por comas.
+ * 
+ * @param lista Puntero a la estructura lista de los ID se desean mostrar.
+ */
 void imprimir_ids(Lista* lista)
 {
     NodoLista* actual = lista->head;
@@ -76,6 +131,13 @@ void imprimir_ids(Lista* lista)
     printf("\n");
 }
 
+/**
+ * @brief Obtiene la habitacion en la que se encuentra el personaje
+ * 
+ * @param mazmorra Puntero a la estructura mazmorra que contiene el estado del juego
+ * 
+ * @return Habitacion* Puntero a la estructura habitacion actual
+ */
 Habitacion* habitacion_actual(Mazmorra* mazmorra)
 {
     return buscar_abb(&mazmorra->arbol, mazmorra->personaje.id_actual);
@@ -83,6 +145,11 @@ Habitacion* habitacion_actual(Mazmorra* mazmorra)
 
 //=============== OPCIONES ===============
 
+/**
+ * @brief Muestra el menu principal de opciones junto con la ubicacion actual del jugador
+ *
+ * @param mazmorra Puntero a la estructura mazmorra con el estado actual de la partida
+ */
 void mostrar_menu(Mazmorra* mazmorra)
 {
     Habitacion* actual = habitacion_actual(mazmorra);
@@ -102,6 +169,11 @@ void mostrar_menu(Mazmorra* mazmorra)
     printf("> ");
 }
 
+/**
+ * @brief Solicita un ID de habitacion y muestra detalles completos
+ * 
+ * @param mazmorra Puntero a la estructura mazmorra que contiene el arbol de habitaciones
+ */
 void opcion_consultar(Mazmorra* mazmorra)
 {
     int id;
@@ -140,6 +212,11 @@ void opcion_consultar(Mazmorra* mazmorra)
     }
 }
 
+/**
+ * @brief Muestra las habitaciones vecinas a la ubicacion actual del personaje.
+ * 
+ * @param mazmorra Puntero a la estructura mazmorra
+ */
 void opcion_vecinas(Mazmorra* mazmorra)
 {
     Habitacion* actual = habitacion_actual(mazmorra);
@@ -165,6 +242,11 @@ void opcion_vecinas(Mazmorra* mazmorra)
     }
 }
 
+/**
+ * @brief Solicita el ID de una habitacion vecina y mueve al personaje hacia ella
+ * 
+ * @param mazmorra Puntero a la estructura mazmorra
+ */
 void opcion_moverse(Mazmorra* mazmorra)
 {
     int id;
@@ -175,6 +257,11 @@ void opcion_moverse(Mazmorra* mazmorra)
     mover_a_vecina(&mazmorra->personaje, &mazmorra->grafo, &mazmorra->arbol, id);
 }
 
+/**
+ * @brief Busca la ruta mas corta hacia una habitacion destino y permite recorrerla
+ * 
+ * @param mazmorra Puntero a la estructura mazmorra
+ */
 void opcion_ruta(Mazmorra* mazmorra)
 {
     int destino, pasillos;
@@ -236,6 +323,11 @@ void opcion_ruta(Mazmorra* mazmorra)
     destruir_lista(&ruta);
 }
 
+/**
+ * @brief Muestra todas las habitaciones posibles desde la posicion actual
+ * 
+ * @param mazmorra Puntero a la estructura mazmorra
+ */
 void opcion_alcanzables(Mazmorra* mazmorra)
 {
     Habitacion* actual = habitacion_actual(mazmorra);
@@ -249,6 +341,11 @@ void opcion_alcanzables(Mazmorra* mazmorra)
     destruir_lista(&alcanzables);
 }
 
+/**
+ * @brief Muestra todas las habitaciones activas de la mazmorra ordenadas por ID.
+ * 
+ * @param mazmorra Puntero a la estructura mazmorra
+ */
 void opcion_todas(Mazmorra* mazmorra)
 {
     printf("Habitaciones de la mazmorra:\n");
@@ -285,6 +382,11 @@ static void opcion_k_pasillos(Mazmorra* mazmorra)
     destruir_lista(&resultado);
 }
 
+/**
+ * @brief Pide el ID de una habitacion vecina y la destruye por siempre
+ * 
+ * @param mazmorra Puntero a la estructura mazmorra donde se ejecutara la accion
+ */
 void opcion_quemar(Mazmorra* mazmorra)
 {
     int id;
@@ -297,15 +399,26 @@ void opcion_quemar(Mazmorra* mazmorra)
 
 //=============== MENÚ PRINCIPAL ===============
 
+/**
+ * @brief Ejecuta el bucle principal del menu
+ * 
+ * @param mazmorra Puntero a la estructura mazmorra anteriormente inicializada con el estado de la partida
+ */
 void ejecutar_menu(Mazmorra* mazmorra)
 {
     int opcion = 0;
     while (opcion != 11)
     {
         mostrar_menu(mazmorra);
-        if (!leer_entero(&opcion))
+        int leido = leer_entero(&opcion);
+        if (leido == -1)
         {
-            printf("Opción no válida.\n");
+            printf("\nFin de la entrada. Saliendo del juego.\n");
+            break;
+        }
+        if (leido == 0)
+        {
+            printf("Opcion nula\n");
             opcion = 0;
             continue;
         }
@@ -343,10 +456,10 @@ void ejecutar_menu(Mazmorra* mazmorra)
                 mostrar_visitadas(&mazmorra->personaje); 
                 break;
             case 11: 
-                printf("¡Hasta pronto, explorador!\n"); 
+                printf("Hasta pronto, explorador!, Bien jugado\n"); 
                 break;
             default: 
-                printf("Opción no válida.\n"); 
+                printf("Opcion nula\n"); 
                 break;
         }
     }

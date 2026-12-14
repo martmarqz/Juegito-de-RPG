@@ -253,11 +253,27 @@ int primera_pasada(FILE* archivo, Grafo* grafo, ABB* arbol, ListaSecretas* secre
 {
     char linea[MAX_LINEA];
     char* campos[NUM_CAMPOS];
-    int numero_linea = 0, cantidad_inicio = 0, cantidad, id, es_secreta;
+    int numero_linea = 0, cantidad_inicio = 0, cantidad, id, es_secreta, largo, fin_de_linea;
 
     while (fgets(linea, sizeof(linea), archivo) != NULL)
     {
         numero_linea++;
+        largo = strlen(linea);
+        if (linea[largo - 1] != '\n' && largo == MAX_LINEA - 1)
+        {
+            printf("Error Fatal en la linea %d: la linea es demasiado larga.\n", numero_linea);
+            fin_de_linea = 0;
+            while (fin_de_linea == 0 && fgets(linea, sizeof(linea), archivo) != NULL)
+            {
+                largo = strlen(linea);
+                if (linea[largo - 1] == '\n')
+                {
+                    fin_de_linea = 1;
+                }
+            }
+            continue;
+        }
+
         limpiar_fin_linea(linea);
         if (linea_ignorable(linea)) 
         {
@@ -267,26 +283,26 @@ int primera_pasada(FILE* archivo, Grafo* grafo, ABB* arbol, ListaSecretas* secre
         cantidad = separar_campos(linea, campos);
         if (cantidad != NUM_CAMPOS)
         {
-            printf("Error en la línea %d: se esperaban %d campos y hay %d.\n", numero_linea, NUM_CAMPOS, cantidad);
+            printf("Error en la linea %d: se esperaban %d campos y hay %d.\n", numero_linea, NUM_CAMPOS, cantidad);
             continue;
         }
 
         if (!convertir_entero(campos[0], &id))
         {
-            printf("Error en la línea %d: el ID '%s' no es numérico.\n", numero_linea, campos[0]);
+            printf("Error en la linea %d: el ID '%s' no es numerico.\n", numero_linea, campos[0]);
             continue;
         }
 
         if (buscar_abb(arbol, id) != NULL || buscar_secreta(secretas, id) != NULL)
         {
-            printf("Error en la línea %d: el ID %d está duplicado (se conserva la primera aparición).\n", numero_linea, id);
+            printf("Error Fatal en la linea %d: el ID %d esta duplicado\n", numero_linea, id);
             continue;
         }
 
         TipoHabitacion tipo;
         if (!convertir_tipo(campos[3], &tipo))
         {
-            printf("Error en la línea %d: el tipo '%s' no es válido.\n", numero_linea, campos[3]);
+            printf("Error Fatal en la línea %d: el tipo %s no es valido.\n", numero_linea, campos[3]);
             continue;
         }
 
@@ -300,7 +316,7 @@ int primera_pasada(FILE* archivo, Grafo* grafo, ABB* arbol, ListaSecretas* secre
         }
         else
         {
-            printf("Error en la línea %d: el campo oculta '%s' no es válido (debe ser S o N).\n", numero_linea, campos[6]);
+            printf("Error Fatal en la línea %d: el campo oculta %s no es valido\n", numero_linea, campos[6]);
             continue;
         }
 
@@ -353,11 +369,26 @@ void segunda_pasada(FILE* archivo, Grafo* grafo, ListaSecretas* secretas, Lista*
 {
     char linea[MAX_LINEA];
     char* campos[NUM_CAMPOS];
-    int numero_linea = 0, id_vecina, es_secreta, id;
+    int numero_linea = 0, id_vecina, es_secreta, id, largo, fin_de_linea;
 
     while (fgets(linea, sizeof(linea), archivo) != NULL)
     {
         numero_linea++;
+        largo = strlen(linea);
+        if (linea[largo - 1] != '\n' && largo == MAX_LINEA - 1)
+        {
+            fin_de_linea = 0;
+            while (fin_de_linea == 0 && fgets(linea, sizeof(linea), archivo) != NULL)
+            {
+                largo = strlen(linea);
+                if (linea[largo - 1] == '\n')
+                {
+                    fin_de_linea = 1;
+                }
+            }
+            continue;
+        }
+
         if (!existe_el_id(aceptadas, numero_linea)) 
         {
             continue;
@@ -414,7 +445,7 @@ void segunda_pasada(FILE* archivo, Grafo* grafo, ListaSecretas* secretas, Lista*
  * @param secretas Puntero a lista secretas donde se guardan las habitaciones ocultas
  * @param id_inicio Puntero de salida donde se escribe el ID de la habitacion de inicio
  * 
- * @return int 1 si el mapa se cargó con exito
+ * @return int 1 si el mapa se cargo con exito
  */
 int cargar_mazmorra(char* ruta, Grafo* grafo, ABB* arbol, ListaSecretas* secretas, int* id_inicio)
 {
@@ -434,7 +465,7 @@ int cargar_mazmorra(char* ruta, Grafo* grafo, ABB* arbol, ListaSecretas* secreta
 
     if (cantidad_inicio != 1)
     {
-        printf("Error Fatal: debe existir una habitación INICIO (se encontraron %d).\n", cantidad_inicio);
+        printf("Error Fatal: debe existir una habitación INICIO\n", cantidad_inicio);
         destruir_lista(&aceptadas);
         fclose(archivo);
         return 0;
